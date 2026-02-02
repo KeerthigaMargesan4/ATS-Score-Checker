@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Resume Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+
+        .file-input-label:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .file-input-label svg {
+            margin-right: 10px;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 150px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loader.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            margin: 30px auto;
+            position: relative;
+        }
+
+        .score-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .score-label {
+            text-align: center;
+            font-size: 1.2em;
+            color: #666;
+            margin-top: -20px;
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s;
+        }
+
+        .skills-section {
+            margin-top: 30px;
+        }
+
+        .skills-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .skill-tag {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+
+        .matched {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .missing {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .recommendation {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .recommendation strong {
+            color: #856404;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 ATS Resume Checker</h1>
+            <p>Check how well your resume matches the job description</p>
+        </div>
+
+        <div class="card">
+            <form id="atsForm">
+                <div class="form-group">
+                    <label>Upload Resume (PDF)</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="resumeFile" accept=".pdf" required>
+                        <label for="resumeFile" class="file-input-label">
+                            <svg width="24" height="24" fill="#667eea" viewBox="0 0 24 24">
+                                <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/>
+                            </svg>
+                            <span>Click to upload your resume</span>
+                        </label>
+                    </div>
+                    <div class="file-name" id="fileName"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Job Description</label>
+                    <textarea id="jobDescription" placeholder="Paste the job description here..." required></textarea>
+                </div>
+
+                <button type="submit" class="btn" id="analyzeBtn">Analyze Resume</button>
+            </form>
+
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p style="margin-top: 15px; color: #666;">Analyzing your resume...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+        </div>
+
+        <div class="card results" id="results">
+            <h2 style="text-align: center; color: #333; margin-bottom: 20px;">Analysis Results</h2>
+            
+            <div class="score-circle">
+                <svg width="200" height="200">
+                    <circle class="progress-ring" cx="100" cy="100" r="90" stroke="#e0e0e0" 
+                            stroke-width="12" fill="none"/>
+                    <circle class="progress-ring progress-ring-circle" cx="100" cy="100" r="90" 
+                            stroke="#667eea" stroke-width="12" fill="none" 
+                            stroke-dasharray="565.48" stroke-dashoffset="565.48" id="progressCircle"/>
+                </svg>
+                <div class="score-value" id="scoreValue">0</div>
+            </div>
+            <div class="score-label">ATS Score</div>
+
+            <div class="skills-section">
+                <div class="skills-title">✅ Matched Skills</div>
+                <div id="matchedSkills"></div>
+            </div>
+
+            <div class="skills-section">
+                <div class="skills-title">❌ Missing Skills</div>
+                <div id="missingSkills"></div>
+            </div>
+
+            <div class="recommendation">
+                <strong>💡 Recommendation:</strong>
+                <p id="recommendation"></p>
+            </div>
+
+            <button class="btn" onclick="location.reload()" style="margin-top: 20px;">
+                Analyze Another Resume
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        document.getElementById('resumeFile').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            document.getElementById('fileName').textContent = fileName ? `Selected: ${fileName}` : '';
+        });
+
+        document.getElementById('atsForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const resumeFile = document.getElementById('resumeFile').files[0];
+            const jobDescription = document.getElementById('jobDescription').value;
+
+            if (!resumeFile || !jobDescription) {
+                showError('Please provide both resume and job description');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('resume', resumeFile);
+            formData.append('job_description', jobDescription);
+
+            document.getElementById('loader').classList.add('active');
+            document.getElementById('error').classList.remove('active');
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/analyze`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Analysis failed');
+                }
+
+                displayResults(data);
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('loader').classList.remove('active');
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        });
+
+        function displayResults(data) {
+            const score = data.ats_score;
+            
+            // Update score
+            document.getElementById('scoreValue').textContent = score;
+            
+            // Animate progress circle
+            const circle = document.getElementById('progressCircle');
+            const circumference = 2 * Math.PI * 90;
+            const offset = circumference - (score / 100 * circumference);
+            circle.style.strokeDashoffset = offset;
+
+            // Change color based on score
+            if (score >= 70) {
+                circle.setAttribute('stroke', '#28a745');
+                document.getElementById('scoreValue').style.color = '#28a745';
+            } else if (score >= 50) {
+                circle.setAttribute('stroke', '#ffc107');
+                document.getElementById('scoreValue').style.color = '#ffc107';
+            } else {
+                circle.setAttribute('stroke', '#dc3545');
+                document.getElementById('scoreValue').style.color = '#dc3545';
+            }
+
+            // Display matched skills
+            const matchedSkillsDiv = document.getElementById('matchedSkills');
+            matchedSkillsDiv.innerHTML = data.matched_skills.length > 0
+                ? data.matched_skills.map(skill => `<span class="skill-tag matched">${skill}</span>`).join('')
+                : '<p style="color: #999;">No matching skills found</p>';
+
+            // Display missing skills
+            const missingSkillsDiv = document.getElementById('missingSkills');
+            missingSkillsDiv.innerHTML = data.missing_skills.length > 0
+                ? data.missing_skills.map(skill => `<span class="skill-tag missing">${skill}</span>`).join('')
+                : '<p style="color: #999;">All required skills matched!</p>';
+
+            // Display recommendation
+            document.getElementById('recommendation').textContent = data.recommendation;
+
+            // Show results
+            document.getElementById('results').classList.add('active');
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+        }
+    </script>
+</body>
+</html>
